@@ -1,0 +1,14 @@
+{
+  "name": "portos-device-examples",
+  "private": true,
+  "description": "Small programs that connect your own device to Port OS.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "light": "node light/light.js",
+    "test": "node --test \"test/*.test.js\"",
+    "test:live": "node test/live-light.js"
+  },
+  "dependencies": { "@portpowered/portos": "^0.2.0" }
+}

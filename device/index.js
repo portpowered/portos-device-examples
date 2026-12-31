@@ -1,0 +1,89 @@
+import { keepConnected } from './connection.js';
+import { signIn } from './sign-in.js';
+
+const INTERFACES = 'port1/systems/zero/capability-interfaces/';
+
+/**
+ * Connects a device to Port OS.
+ *
+ * - `parts`: what the device has, such as `[{ id: 'light', name: 'Desk light', type: 'LIGHT', can: ['power'] }]`.
+ * - `onCommand(part, name, body)`: do the work, then return what the command changed, such as `{ power: { value: 'ON' } }`.
+ *   Return only the interface the command belongs to. If something else changed too, call `report` for it.
+ *
+ * Returns `{ report, stop }`. Call `report(part, state)` when something changes on the device itself.
+ */
+export async function connectDevice({
+  product, name, model, parts, onCommand, showCode = printCode, onStatus = console.log,
+  file = '.portos/device.json',
+  api = process.env.PORTOS_API ?? 'https://api.portoperatingsystem.com',
+  gateway = process.env.PORTOS_GATEWAY ?? 'wss://devices.portoperatingsystem.com',
+}) {
+  const { portos, auth, deviceId, authLinkId } = await signIn({ product, name, model, file, api, showCode });
+  const send = (message) => portos.api.messages.sendMessage(message);
+
+  // Tell Port OS what this device has and what each part can do.
+  await send({
+    header: header('route-discovery', 'route-discovery-report'),
+    target: { type: 'ROUTE', value: deviceId },
+    payload: { routes: parts.map(route) },
+  });
+
+  const report = (part, state) => send(stateMessage(part, state));
+
+  const answer = async ({ header: command, body, context }) => {
+    const part = context.deviceId;
+    let reply;
+    try {
+      reply = stateMessage(part, await onCommand(part, command.name, body));
+    } catch (error) {
+      reply = errorMessage(part, error);
+    }
+    // Port OS waits up to 10 seconds for this answer. The command's id says which command it answers.
+    await send({ ...reply, context: { correlationToken: command.id } });
+  };
+
+  const stop = keepConnected({
+    gateway, authLinkId, auth, onStatus,
+    onCommand: (command) => answer(command).catch((error) => onStatus(`could not answer ${command.header.name}: ${error.message}`)),
+  });
+  return { report, stop };
+}
+
+function header(interfaceName, name) {
+  return { namespace: INTERFACES + interfaceName, name, version: '1.0' };
+}
+
+function route({ id, name, type, can }) {
+  return {
+    associatedPluginRouteId: id,
+    externalId: id,
+    name: { type: 'PLAIN', value: name },
+    pluginProfileId: 'device',
+    ontologicalTypes: [type],
+    // `connectivity` lets Port OS show whether the device is online.
+    interfaces: [...can, 'connectivity'].map((it) => ({ name: INTERFACES + it, version: '1.0' })),
+  };
+}
+
+/** `state` maps an interface to its value, such as `{ power: { value: 'ON' }, brightness: { value: 40 } }`. */
+function stateMessage(part, state) {
+  const sampledAt = new Date().toISOString();
+  const attributes = Object.entries(state).map(([name, value]) => ({ namespace: INTERFACES + name, name, version: '1.0', sampledAt, value }));
+  return {
+    header: header('control-routes-provider', 'attribute-report'),
+    target: { type: 'ROUTE', value: part },
+    payload: { items: [{ associatedPluginRouteId: part, attributes }] },
+  };
+}
+
+function errorMessage(part, error) {
+  return {
+    header: header('control-routes-provider', 'error-dispatch'),
+    target: { type: 'ROUTE', value: part },
+    payload: { error: { type: 'PROVIDER_SERVICE_UNAVAILABLE', family: 'PROVIDER_UNAVAILABLE', code: 'DEVICE_ERROR', message: error.message } },
+  };
+}
+
+function printCode({ url, code }) {
+  console.log(`\nTo add this device, open ${url} and enter ${code}\n`);
+}
