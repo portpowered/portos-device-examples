@@ -34,7 +34,11 @@ test('an approval without "Control your devices" stops with a clear message, and
   const file = path.join(folder, 'light.json');
   const api = `http://127.0.0.1:${server.address().port}`;
 
-  await assert.rejects(signIn({ product: 'Test light', name: 'Light', file, api, showCode() {} }), /tick that box/);
+  let codes = 0;
+  for (const run of [1, 2]) {
+    await assert.rejects(signIn({ product: 'Test light', name: 'Light', file, api, showCode() { codes++; } }), /tick that box/);
+    assert.equal(codes, run, 'every run shows a new code');
+  }
   assert.equal(JSON.parse(await readFile(file, 'utf8')).refreshToken, undefined);
   assert.ok(!asked.includes('/plugin-auth-code-exchanges'), 'the device must not pair without the permission');
 });
