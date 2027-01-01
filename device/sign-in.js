@@ -37,7 +37,10 @@ export async function signIn({ product, name, model, file, api, showCode }) {
   const code = await oauth.startDeviceAuthorization({ scope: SCOPE, resource: api });
   showCode({ url: code.verificationUri, code: code.userCode, link: code.verificationUriComplete });
   const tokens = await oauth.pollDeviceToken(code);
-  await remember({ key: await exportKey(key), refreshToken: tokens.refreshToken });
+  // The owner can leave out a permission, and without this one the device cannot answer or report.
+  if (!tokens.scope?.split(' ').includes('message:send')) {
+    throw new Error('This device needs the permission "Control your devices". Start it again, and tick that box when you approve the new code.');
+  }
   const auth = keepSignedIn(oauth, tokens, api, remember);
   const portos = new PortOS({ auth, baseUrl: api });
 
@@ -48,7 +51,8 @@ export async function signIn({ product, name, model, file, api, showCode }) {
     pluginAuthenticationData: { deviceId: saved.deviceId, deviceName: name, model },
     ...(saved.authLinkId && { authLinkId: saved.authLinkId }),
   });
-  await remember({ authLinkId: paired.authLinkId });
+  // Save the sign-in only now, so that a pairing that fails leads to a new code next time.
+  await remember({ key: await exportKey(key), refreshToken: tokens.refreshToken, authLinkId: paired.authLinkId });
 
   // 5. Tokens issued from now on name the pairing, which the device connection needs.
   await auth.refresh();

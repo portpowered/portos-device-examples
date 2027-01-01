@@ -84,6 +84,6 @@ function errorMessage(part, error) {
   };
 }
 
-function printCode({ url, code }) {
-  console.log(`\nTo add this device, open ${url} and enter ${code}\n`);
+function printCode({ link, code }) {
+  console.log(`\nTo add this device, open ${link}\nCheck that the page shows the code ${code}, and tick "Control your devices".\n`);
 }
