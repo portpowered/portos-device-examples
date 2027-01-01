@@ -32,9 +32,19 @@ The next time you run it, it signs in by itself. Run `npm run radio` to try the 
 You also need [ffmpeg](https://ffmpeg.org/download.html), which reads the camera and packs the video.
 
 ```sh
-npm run camera                                        # a moving test picture
-npm run camera -- -f v4l2 -i /dev/video0              # a webcam on Linux
-npm run camera -- -f avfoundation -framerate 30 -i 0  # a webcam on a Mac
+npm run camera
+```
+
+This shows a moving test picture. To use a webcam, add what ffmpeg needs to read it. On a Mac:
+
+```sh
+npm run camera -- -f avfoundation -framerate 30 -i 0
+```
+
+On Linux:
+
+```sh
+npm run camera -- -f v4l2 -i /dev/video0
 ```
 
 Add it with the short code, then open **Desk camera** in Port OS and start the video. The video goes straight from your computer
@@ -88,8 +98,13 @@ If you make many devices, register the product once and ship its client id in al
 ## Test it
 
 ```sh
-npm test                                               # the devices alone, no account needed
-PORTOS_ACCESS_TOKEN=<your token> npm run test:live     # runs the light and controls it the way an app would
+npm test
+```
+
+This tests the devices alone, so it needs no account. The next one runs the light and controls it the way an app would:
+
+```sh
+PORTOS_ACCESS_TOKEN=<your token> npm run test:live
 ```
 
 ## License
