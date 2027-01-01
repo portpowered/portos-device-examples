@@ -22,6 +22,7 @@ export class Viewers {
     this.sessions.set(sessionId, { peer, track, timer });
     peer.connectionStateChange.subscribe((state) => {
       if (state === 'connected') this.onChange(this.sessions.size);
+      // A viewer who loses their network is noticed after about half a minute.
       if (state === 'failed' || state === 'closed') this.close(sessionId);
     });
 
@@ -30,7 +31,10 @@ export class Viewers {
       await peer.setRemoteDescription({ type: 'offer', sdp: offer.value });
       // This also finds every address we can be reached at, because the answer must hold all of them.
       await peer.setLocalDescription(await peer.createAnswer());
-      return peer.localDescription.sdp;
+      const answer = peer.localDescription.sdp;
+      // The two sides found no video format they both know, so connecting would only show a black picture.
+      if (!answer.includes('a=sendonly')) throw new Error('The offer must ask for VP8 video');
+      return answer;
     } catch (error) {
       this.close(sessionId);
       throw error;

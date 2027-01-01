@@ -16,6 +16,10 @@ const source = await openSource({
   },
 });
 
+// However this program ends, turn the camera off. ffmpeg would otherwise keep running on its own.
+process.on('exit', source.stop);
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => process.exit());
+
 async function onCommand(_part, command, body) {
   switch (command) {
     case 'get-snapshot': {
@@ -52,6 +56,7 @@ await connectDevice({
     ],
   }],
   onCommand,
+  onReplaced: () => process.exit(1),
 }).catch((error) => {
   console.error(error.message);
   process.exit(1);

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { RTCPeerConnection, useVP8 } from 'werift';
-import { pictures } from '../camera/source.js';
+import { RTCPeerConnection, useH264, useVP8 } from 'werift';
+import { openSource, pictures } from '../camera/source.js';
 import { Viewers } from '../camera/viewers.js';
 import { Reply } from '../device/index.js';
 
@@ -32,6 +32,28 @@ test('a viewer gets video until the session is closed', async () => {
   viewers.close('one');
   assert.equal(viewers.sessions.size, 0);
   await viewer.close();
+});
+
+test('an offer without video we can send is refused and takes no place', async () => {
+  const viewers = new Viewers({ iceServers: [] });
+  const viewer = new RTCPeerConnection({ iceServers: [], codecs: { video: [useH264()] } });
+  viewer.addTransceiver('video', { direction: 'recvonly' });
+  await viewer.setLocalDescription(await viewer.createOffer());
+  await assert.rejects(viewers.open({ sessionId: 'h264', offer: { value: viewer.localDescription.sdp } }), /VP8/);
+  await assert.rejects(viewers.open({ sessionId: 'nonsense', offer: { value: 'hello' } }));
+  assert.equal(viewers.sessions.size, 0);
+  await viewer.close();
+});
+
+test('says so when ffmpeg is not installed', async () => {
+  const path = process.env.PATH;
+  process.env.PATH = '';
+  try {
+    const problem = await new Promise((onEnd) => openSource({ onVideo() {}, onEnd }));
+    assert.match(problem, /ffmpeg is not installed/);
+  } finally {
+    process.env.PATH = path;
+  }
 });
 
 test('a reply names the capability and the message', () => {

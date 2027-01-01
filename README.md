@@ -70,7 +70,7 @@ await device.report('light', { power: { value: 'ON' } }); // something changed o
 
 ## How it works
 
-Everything is in [`device/`](device/), about 290 lines you can read in one sitting.
+Everything is in [`device/`](device/), about 300 lines you can read in one sitting.
 
 | Step | Call | File |
 | --- | --- | --- |

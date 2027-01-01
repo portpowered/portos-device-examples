@@ -15,7 +15,7 @@ const INTERFACES = 'port1/systems/zero/capability-interfaces/';
  * Returns `{ report, stop }`. Call `report(part, state)` when something changes on the device itself.
  */
 export async function connectDevice({
-  product, name, model, parts, onCommand, showCode = printCode, onStatus = console.log,
+  product, name, model, parts, onCommand, showCode = printCode, onStatus = console.log, onReplaced,
   file = '.portos/device.json',
   api = process.env.PORTOS_API ?? 'https://api.portoperatingsystem.com',
   gateway = process.env.PORTOS_GATEWAY ?? 'wss://devices.portoperatingsystem.com',
@@ -46,7 +46,7 @@ export async function connectDevice({
   };
 
   const stop = keepConnected({
-    gateway, authLinkId, auth, onStatus,
+    gateway, authLinkId, auth, onStatus, onReplaced,
     onCommand: (command) => answer(command).catch((error) => onStatus(`could not answer ${command.header.name}: ${error.message}`)),
   });
   return { report, stop };
