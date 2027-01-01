@@ -4,8 +4,9 @@ const LONGEST_WAIT = 30_000;
 /**
  * Keeps one WebSocket open to Port OS and hands each command to `onCommand`.
  * It reconnects with a fresh token whenever the connection ends. Call the returned function to stop.
+ * `onReplaced` runs when another copy of this device took over, because then this one stays disconnected.
  */
-export function keepConnected({ gateway, authLinkId, auth, onCommand, onStatus = () => {} }) {
+export function keepConnected({ gateway, authLinkId, auth, onCommand, onStatus = () => {}, onReplaced = () => {} }) {
   let socket;
   let timer;
   let failures = 0;
@@ -43,6 +44,7 @@ export function keepConnected({ gateway, authLinkId, auth, onCommand, onStatus =
       if (code === 4409) {
         stopped = true;
         onStatus('another copy of this device connected, so this one stopped');
+        onReplaced();
         return;
       }
       again(reason || `code ${code}`);

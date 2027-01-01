@@ -10,10 +10,12 @@
   "scripts": {
     "light": "node light/light.js",
     "radio": "node radio/radio.js",
+    "camera": "node camera/camera.js",
     "test": "node --test \"test/*.test.js\"",
     "test:live": "node test/live-light.js"
   },
   "dependencies": {
-    "@portpowered/portos": "^0.2.0"
+    "@portpowered/portos": "^0.2.0",
+    "werift": "^0.29.5"
   }
 }
