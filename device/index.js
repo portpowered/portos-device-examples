@@ -10,6 +10,7 @@ const INTERFACES = 'port1/systems/zero/capability-interfaces/';
  *   A capability with settings is an object: `{ name: 'media-player', configuration: { supportsPlayURI: true } }`.
  * - `onCommand(part, name, body)`: do the work, then return what the command changed, such as `{ power: { value: 'ON' } }`
  *   or `{ 'speaker/volume': { value: 40 } }`. Return only the interface the command belongs to. If something else changed too, call `report` for it.
+ *   For a command that asks for data, return `new Reply('snapshot/get-snapshot-response', body)` instead.
  *
  * Returns `{ report, stop }`. Call `report(part, state)` when something changes on the device itself.
  */
@@ -35,11 +36,12 @@ export async function connectDevice({
     const part = context.deviceId;
     let reply;
     try {
-      reply = stateMessage(part, await onCommand(part, command.name, body));
+      const result = await onCommand(part, command.name, body);
+      reply = result instanceof Reply ? result.message(part) : stateMessage(part, result);
     } catch (error) {
       reply = errorMessage(part, error);
     }
-    // Port OS waits up to 10 seconds for this answer. The command's id says which command it answers.
+    // Port OS waits up to 10 seconds for this answer, or 35 for a video offer. The command's id says which command it answers.
     await send({ ...reply, context: { correlationToken: command.id } });
   };
 
@@ -48,6 +50,18 @@ export async function connectDevice({
     onCommand: (command) => answer(command).catch((error) => onStatus(`could not answer ${command.header.name}: ${error.message}`)),
   });
   return { report, stop };
+}
+
+/** The answer to a command that asks for data. `name` is `capability/message`, and `body` is what that message holds. */
+export class Reply {
+  constructor(name, body) {
+    this.name = name;
+    this.body = body;
+  }
+
+  message(part) {
+    return { header: header(...this.name.split('/')), target: { type: 'ROUTE', value: part }, payload: this.body };
+  }
 }
 
 function header(interfaceName, name) {

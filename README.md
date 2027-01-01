@@ -10,6 +10,7 @@ The [device guide](https://portoperatingsystem.com/docs/guides/how-to-connect-yo
 | --- | --- |
 | [`light/`](light/) | A light in your terminal: on, off, brightness, and its own switch |
 | [`radio/`](radio/) | A radio: on, off, volume, mute, play and pause. Start here for anything that is not a light |
+| [`camera/`](camera/) | A camera: still pictures and live video over WebRTC |
 
 ## Try the light
 
@@ -26,9 +27,27 @@ npm run light
 
 The next time you run it, it signs in by itself. Run `npm run radio` to try the radio the same way.
 
+## Try the camera
+
+You also need [ffmpeg](https://ffmpeg.org/download.html), which reads the camera and packs the video.
+
+```sh
+npm run camera                                        # a moving test picture
+npm run camera -- -f v4l2 -i /dev/video0              # a webcam on Linux
+npm run camera -- -f avfoundation -framerate 30 -i 0  # a webcam on a Mac
+```
+
+Add it with the short code, then open **Desk camera** in Port OS and start the video. The video goes straight from your computer
+to the viewer. Port OS only passes on the two messages that set the connection up, an offer and an answer.
+
+- The camera uses a public STUN server to learn its own address, so you can watch from another network. Some networks, such as
+  many offices and phone networks, block direct connections. Watching from there needs a TURN server, which this example does not have.
+- ffmpeg keeps reading the camera while the program runs, so the webcam's light stays on. Stop the program to turn the camera off.
+- Anyone who can control the device in Port OS can watch.
+
 ## Make your own
 
-Copy the `light` or `radio` folder. Give your copy its own `product` name and its own `file`, which holds its sign-in.
+Copy the folder that is closest to your device. Give your copy its own `product` name and its own `file`, which holds its sign-in.
 `connectDevice` does the rest:
 
 ```js
@@ -46,11 +65,12 @@ await device.report('light', { power: { value: 'ON' } }); // something changed o
   the capability the command belongs to, and use `report` if something else changed too.
 - Name what changed as `capability/attribute`, such as `{ 'speaker/volume': { value: 40 } }`. When both have the same name, write
   it once: `power`.
-- Port OS waits up to 10 seconds for the answer. If `onCommand` throws, the app that sent the command gets an error.
+- For a command that asks for data, return a `Reply`: `new Reply('snapshot/get-snapshot-response', { image, timeOfSample })`.
+- Port OS waits up to 10 seconds for the answer, or 35 seconds for a video offer. If `onCommand` throws, the app that sent the command gets an error.
 
 ## How it works
 
-Everything is in [`device/`](device/), about 250 lines you can read in one sitting.
+Everything is in [`device/`](device/), about 290 lines you can read in one sitting.
 
 | Step | Call | File |
 | --- | --- | --- |
