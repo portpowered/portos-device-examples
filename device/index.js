@@ -7,8 +7,9 @@ const INTERFACES = 'port1/systems/zero/capability-interfaces/';
  * Connects a device to Port OS.
  *
  * - `parts`: what the device has, such as `[{ id: 'light', name: 'Desk light', type: 'LIGHT', can: ['power'] }]`.
- * - `onCommand(part, name, body)`: do the work, then return what the command changed, such as `{ power: { value: 'ON' } }`.
- *   Return only the interface the command belongs to. If something else changed too, call `report` for it.
+ *   A capability with settings is an object: `{ name: 'media-player', configuration: { supportsPlayURI: true } }`.
+ * - `onCommand(part, name, body)`: do the work, then return what the command changed, such as `{ power: { value: 'ON' } }`
+ *   or `{ 'speaker/volume': { value: 40 } }`. Return only the interface the command belongs to. If something else changed too, call `report` for it.
  *
  * Returns `{ report, stop }`. Call `report(part, state)` when something changes on the device itself.
  */
@@ -61,14 +62,23 @@ function route({ id, name, type, can }) {
     pluginProfileId: 'device',
     ontologicalTypes: [type],
     // `connectivity` lets Port OS show whether the device is online.
-    interfaces: [...can, 'connectivity'].map((it) => ({ name: INTERFACES + it, version: '1.0' })),
+    interfaces: [...can, 'connectivity'].map((it) => {
+      const { name: capability, configuration } = typeof it === 'string' ? { name: it } : it;
+      return { name: INTERFACES + capability, version: '1.0', configuration };
+    }),
   };
 }
 
-/** `state` maps an interface to its value, such as `{ power: { value: 'ON' }, brightness: { value: 40 } }`. */
-function stateMessage(part, state) {
+/**
+ * `state` maps an attribute to its value, such as `{ power: { value: 'ON' }, 'speaker/volume': { value: 40 } }`.
+ * Write `capability/attribute`, or one word when both have the same name.
+ */
+export function stateMessage(part, state) {
   const sampledAt = new Date().toISOString();
-  const attributes = Object.entries(state).map(([name, value]) => ({ namespace: INTERFACES + name, name, version: '1.0', sampledAt, value }));
+  const attributes = Object.entries(state).map(([key, value]) => {
+    const [capability, name = capability] = key.split('/');
+    return { namespace: INTERFACES + capability, name, version: '1.0', sampledAt, value };
+  });
   return {
     header: header('control-routes-provider', 'attribute-report'),
     target: { type: 'ROUTE', value: part },

@@ -11,6 +11,9 @@ const device = await connectDevice({
   file: process.env.PORTOS_DEVICE_FILE ?? '.portos/light.json',
   parts: [{ id: 'light', name: 'Desk light', type: 'LIGHT', can: ['power', 'brightness'] }],
   onCommand: (_part, command, body) => bulb.apply(command, body),
+}).catch((error) => {
+  console.error(error.message);
+  process.exit(1);
 });
 
 // Port OS knows nothing about the light until it says how it is.
