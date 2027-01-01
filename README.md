@@ -9,6 +9,7 @@ The [device guide](https://portoperatingsystem.com/docs/guides/how-to-connect-yo
 | Example | What it shows |
 | --- | --- |
 | [`light/`](light/) | A light in your terminal: on, off, brightness, and its own switch |
+| [`radio/`](radio/) | A radio: on, off, volume, mute, play and pause. Start here for anything that is not a light |
 
 ## Try the light
 
@@ -27,12 +28,14 @@ The next time you run it, it signs in by itself.
 
 ## Make your own
 
-Copy `light/light.js`. `connectDevice` does the rest:
+Copy the `light` or `radio` folder. Give your copy its own `product` name and its own `file`, which holds its sign-in.
+`connectDevice` does the rest:
 
 ```js
 const device = await connectDevice({
   product: 'Example light', // what you make
   name: 'Desk light', // what this one is called
+  file: '.portos/light.json', // where its sign-in is kept
   parts: [{ id: 'light', name: 'Desk light', type: 'LIGHT', can: ['power', 'brightness'] }],
   onCommand: (part, command, body) => bulb.apply(command, body),
 });
@@ -40,7 +43,9 @@ await device.report('light', { power: { value: 'ON' } }); // something changed o
 ```
 
 - `onCommand` does the work and returns what the command changed: `{ power: { value: 'ON' } }` for `turn-on`. Return only
-  the interface the command belongs to, and use `report` if something else changed too.
+  the capability the command belongs to, and use `report` if something else changed too.
+- Name what changed as `capability/attribute`, such as `{ 'speaker/volume': { value: 40 } }`. When both have the same name, write
+  it once: `power`.
 - Port OS waits up to 10 seconds for the answer. If `onCommand` throws, the app that sent the command gets an error.
 
 ## How it works
@@ -63,7 +68,7 @@ If you make many devices, register the product once and ship its client id in al
 ## Test it
 
 ```sh
-npm test                                               # the light alone, no account needed
+npm test                                               # the devices alone, no account needed
 PORTOS_ACCESS_TOKEN=<your token> npm run test:live     # runs the light and controls it the way an app would
 ```
 
