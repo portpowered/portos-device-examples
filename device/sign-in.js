@@ -37,6 +37,10 @@ export async function signIn({ product, name, model, file, api, showCode }) {
   const code = await oauth.startDeviceAuthorization({ scope: SCOPE, resource: api });
   showCode({ url: code.verificationUri, code: code.userCode, link: code.verificationUriComplete });
   const tokens = await oauth.pollDeviceToken(code);
+  // The owner can leave out a permission, and without this one the device cannot answer or report.
+  if (!tokens.scope?.split(' ').includes('message:send')) {
+    throw new Error('This device needs the permission "Control your devices". Start it again, and tick that box when you approve the new code.');
+  }
   await remember({ key: await exportKey(key), refreshToken: tokens.refreshToken });
   const auth = keepSignedIn(oauth, tokens, api, remember);
   const portos = new PortOS({ auth, baseUrl: api });

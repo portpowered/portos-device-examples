@@ -3,6 +3,9 @@
 Connect your own device to [Port OS](https://portoperatingsystem.com), so that apps and AI assistants can control it.
 You do not write a plugin or run a server. Your device opens one WebSocket to Port OS and answers the commands it gets.
 
+The [light tutorial](https://portoperatingsystem.com/docs/guides/how-to-build-a-smart-light/) walks through this code step by step.
+The [device guide](https://portoperatingsystem.com/docs/guides/how-to-connect-your-own-device/) lists every message, limit and error.
+
 | Example | What it shows |
 | --- | --- |
 | [`light/`](light/) | A light in your terminal: on, off, brightness, and its own switch |
@@ -16,7 +19,7 @@ npm install
 npm run light
 ```
 
-1. The program prints a web address and a short code. Open the address and enter the code to add the light to your account.
+1. The program prints a web address and a short code. Open the address, tick **Control your devices** and choose **Allow**.
 2. The light appears in Port OS as **Desk light**. Turn it on or change its brightness from the website, an app or an assistant.
 3. Press Enter in the terminal. That is the light's own switch, and Port OS shows the change.
 
