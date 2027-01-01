@@ -7,6 +7,7 @@ const INTERFACES = 'port1/systems/zero/capability-interfaces/';
  * Connects a device to Port OS.
  *
  * - `parts`: what the device has, such as `[{ id: 'light', name: 'Desk light', type: 'LIGHT', can: ['power'] }]`.
+ *   A capability with settings is an object: `{ name: 'media-player', configuration: { supportsPlayURI: true } }`.
  * - `onCommand(part, name, body)`: do the work, then return what the command changed, such as `{ power: { value: 'ON' } }`
  *   or `{ 'speaker/volume': { value: 40 } }`. Return only the interface the command belongs to. If something else changed too, call `report` for it.
  *
@@ -61,7 +62,10 @@ function route({ id, name, type, can }) {
     pluginProfileId: 'device',
     ontologicalTypes: [type],
     // `connectivity` lets Port OS show whether the device is online.
-    interfaces: [...can, 'connectivity'].map((it) => ({ name: INTERFACES + it, version: '1.0' })),
+    interfaces: [...can, 'connectivity'].map((it) => {
+      const { name: capability, configuration } = typeof it === 'string' ? { name: it } : it;
+      return { name: INTERFACES + capability, version: '1.0', configuration };
+    }),
   };
 }
 

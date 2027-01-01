@@ -6,7 +6,7 @@ export class Radio {
   on = false;
   volume = 30;
   muted = false;
-  playing = false;
+  playback = 'STOPPED';
 
   constructor(onChange = () => {}) {
     this.onChange = onChange;
@@ -26,10 +26,11 @@ export class Radio {
       case 'set-mute':
         return this.change({ muted: body.mute }).mute();
       case 'play':
-        return this.change({ playing: true }).playback();
+        return this.change({ playback: 'PLAYING' }).player();
       case 'pause':
+        return this.change({ playback: 'PAUSED' }).player();
       case 'stop':
-        return this.change({ playing: false }).playback();
+        return this.change({ playback: 'STOPPED' }).player();
       default:
         throw new Error(`This radio cannot do ${command}`);
     }
@@ -53,16 +54,16 @@ export class Radio {
     return { 'speaker/muted': { value: this.muted } };
   }
 
-  playback() {
-    return { 'media-player/playback-state': { value: this.playing ? 'PLAYING' : 'PAUSED' } };
+  player() {
+    return { 'media-player/playback-state': { value: this.playback } };
   }
 
   state() {
-    return { ...this.power(), ...this.level(), ...this.mute(), ...this.playback() };
+    return { ...this.power(), ...this.level(), ...this.mute(), ...this.player() };
   }
 
   toString() {
-    return `${this.on ? 'ON ' : 'OFF'} ${this.playing ? 'playing' : 'paused '} volume ${this.volume}${this.muted ? ' (muted)' : ''}`;
+    return `${this.on ? 'ON ' : 'OFF'} ${this.playback.toLowerCase()} volume ${this.volume}${this.muted ? ' (muted)' : ''}`;
   }
 }
 

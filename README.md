@@ -24,7 +24,7 @@ npm run light
 2. The light appears in Port OS as **Desk light**. Turn it on or change its brightness from the website, an app or an assistant.
 3. Press Enter in the terminal. That is the light's own switch, and Port OS shows the change.
 
-The next time you run it, it signs in by itself.
+The next time you run it, it signs in by itself. Run `npm run radio` to try the radio the same way.
 
 ## Make your own
 

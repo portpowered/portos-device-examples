@@ -22,7 +22,7 @@ console.log(`${radio}\nPress Enter to turn the volume knob up by 5. Type p and E
 
 readline.createInterface({ input: process.stdin }).on('line', async (line) => {
   try {
-    const command = line.trim() === 'p' ? (radio.playing ? 'pause' : 'play') : 'adjust-volume';
+    const command = line.trim() === 'p' ? (radio.playback === 'PLAYING' ? 'pause' : 'play') : 'adjust-volume';
     await device.report('radio', radio.apply(command, { volumeDelta: 5 }));
   } catch (error) {
     console.log(`could not report the change: ${error.message}`);

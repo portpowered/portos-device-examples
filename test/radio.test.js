@@ -9,6 +9,7 @@ test('commands change the radio and return what changed', () => {
   assert.deepEqual(radio.apply('adjust-volume', { volumeDelta: 50 }), { 'speaker/volume': { value: 100 } });
   assert.deepEqual(radio.apply('set-mute', { mute: true }), { 'speaker/muted': { value: true } });
   assert.deepEqual(radio.apply('play'), { 'media-player/playback-state': { value: 'PLAYING' } });
+  assert.deepEqual(radio.apply('stop'), { 'media-player/playback-state': { value: 'STOPPED' } });
   assert.throws(() => radio.apply('set-brightness'), /cannot do set-brightness/);
 });
 
